@@ -238,8 +238,164 @@ function mountSettings(ctx, container, signal) {
 	return dispose;
 }
 
+function clipForDisplay(value, maxLength) {
+	if (typeof value !== "string") return "";
+	if (value.length <= maxLength) return value;
+	return `${value.slice(0, maxLength)}…`;
+}
+
+function collapseWhitespace(value) {
+	return value.replace(/\s+/g, " ").trim();
+}
+
+function readResultText(tool) {
+	const content = tool && tool.result && tool.result.content;
+	if (!Array.isArray(content)) return "";
+	const parts = [];
+	for (const entry of content) {
+		if (
+			entry &&
+			typeof entry === "object" &&
+			entry.type === "text" &&
+			typeof entry.text === "string" &&
+			entry.text.trim()
+		) {
+			parts.push(entry.text);
+		}
+	}
+	return parts.join("\n").trim();
+}
+
+function isSafeHttpUrl(value) {
+	if (typeof value !== "string" || !value) return false;
+	try {
+		const parsed = new URL(value);
+		return parsed.protocol === "http:" || parsed.protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+
+function mountSearxngTool(container, tool) {
+	const cleanup = () => container.replaceChildren();
+	if (tool && tool.signal && tool.signal.aborted) return cleanup;
+	const doc = container.ownerDocument;
+	const create = (tag, className, text) => {
+		const element = doc.createElement(tag);
+		if (className) element.className = className;
+		if (text !== undefined) element.textContent = text;
+		return element;
+	};
+
+	const root = create("div", "searxng-tool");
+	const header = create("div", "searxng-tool-header");
+	const label = create("span", "searxng-tool-label", "SearXNG search");
+	header.append(label);
+	const rawQuery =
+		tool && tool.input && typeof tool.input === "object" && typeof tool.input.query === "string"
+			? tool.input.query
+			: "";
+	if (rawQuery.length > 0) {
+		const query = create("span", "searxng-tool-query", clipForDisplay(rawQuery, 200));
+		header.append(query);
+	}
+	root.append(header);
+
+	const state = tool ? tool.state : undefined;
+	if (state === "input-streaming" || state === "input-available") {
+		root.append(create("p", "searxng-tool-status", "Searching…"));
+	} else if (state === "output-error") {
+		const message =
+			tool && typeof tool.errorText === "string" && tool.errorText.trim()
+				? tool.errorText
+				: "Search failed.";
+		root.append(create("p", "searxng-tool-error", message));
+	} else if (state === "output-available") {
+		const output = tool ? tool.output : undefined;
+		const details =
+			output && typeof output === "object" && !Array.isArray(output) ? output : null;
+		const listSource =
+			details && Array.isArray(details.results)
+				? details.results
+				: details && Array.isArray(details.hits)
+					? details.hits
+					: null;
+		if (listSource) {
+			const rows = [];
+			for (const row of listSource) {
+				if (rows.length >= 20) break;
+				if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+				rows.push(row);
+			}
+			if (rows.length === 0) {
+				root.append(create("p", "searxng-tool-empty", "No results."));
+			} else {
+				const list = create("ol", "searxng-tool-list");
+				for (const row of rows) {
+					const item = create("li", "searxng-tool-item");
+					const rawTitle = typeof row.title === "string" && row.title.trim() ? row.title : "";
+					const rawUrl = typeof row.url === "string" ? row.url : "";
+					const title = rawTitle || rawUrl || "Untitled";
+					if (rawUrl && isSafeHttpUrl(rawUrl)) {
+						const link = create("a", "searxng-tool-link", title);
+						link.setAttribute("href", rawUrl);
+						link.setAttribute("target", "_blank");
+						link.setAttribute("rel", "noopener noreferrer");
+						item.append(link);
+					} else {
+						item.append(create("span", "searxng-tool-title", title));
+					}
+					if (typeof row.snippet === "string") {
+						const collapsed = collapseWhitespace(row.snippet);
+						if (collapsed) {
+							item.append(create("p", "searxng-tool-snippet", clipForDisplay(collapsed, 300)));
+						}
+					}
+					list.append(item);
+				}
+				root.append(list);
+			}
+		} else if (details && details.configured === false) {
+			const honest = readResultText(tool);
+			root.append(
+				create(
+					"p",
+					"searxng-tool-error",
+					honest ||
+						"SearXNG is not configured. Set the endpoint in Settings → Community plugins → SearXNG.",
+				),
+			);
+		} else if (details && typeof details.error === "string" && details.error.trim()) {
+			root.append(create("p", "searxng-tool-error", details.error));
+		} else {
+			const fallbackText = readResultText(tool);
+			if (fallbackText && fallbackText.length <= 2000) {
+				root.append(create("p", "searxng-tool-result", fallbackText));
+			} else if (typeof output === "string") {
+				const trimmed = output.trim();
+				if (trimmed && trimmed.length <= 2000) {
+					root.append(create("p", "searxng-tool-result", trimmed));
+				} else {
+					root.append(create("p", "searxng-tool-empty", "No results."));
+				}
+			} else {
+				root.append(create("p", "searxng-tool-empty", "No results."));
+			}
+		}
+	} else {
+		root.append(create("p", "searxng-tool-status", "Searching…"));
+	}
+
+	container.append(root);
+	return cleanup;
+}
+
 export function activate(ctx) {
 	ctx.registerSettings((container, signal) =>
 		mountSettings(ctx, container, signal),
 	);
+	ctx.registerToolRenderer({
+		toolName: "searxng_search",
+		mount: mountSearxngTool,
+	});
 }

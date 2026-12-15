@@ -101,3 +101,105 @@
 .searxng-settings-status-error {
 	color: var(--destructive, #b91c1c);
 }
+
+.searxng-tool {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.75rem 0.875rem;
+	color: var(--foreground);
+	background: var(--background);
+	font: inherit;
+	box-sizing: border-box;
+}
+
+.searxng-tool-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.375rem 0.5rem;
+}
+
+.searxng-tool-label {
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	color: var(--muted-foreground, var(--foreground));
+}
+
+.searxng-tool-query {
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--muted-foreground, var(--foreground));
+	overflow-wrap: anywhere;
+	min-width: 0;
+}
+
+.searxng-tool-status,
+.searxng-tool-result,
+.searxng-tool-empty {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--muted-foreground, var(--foreground));
+	overflow-wrap: anywhere;
+}
+
+.searxng-tool-error {
+	margin: 0;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--destructive, #b91c1c);
+	overflow-wrap: anywhere;
+}
+
+.searxng-tool-list {
+	margin: 0;
+	padding-left: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.searxng-tool-item {
+	font-size: 0.875rem;
+	line-height: 1.45;
+	min-width: 0;
+}
+
+.searxng-tool-item::marker {
+	color: var(--muted-foreground, var(--foreground));
+}
+
+.searxng-tool-link {
+	color: var(--foreground);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+	overflow-wrap: anywhere;
+}
+
+.searxng-tool-link:hover {
+	color: var(--foreground);
+	text-decoration-thickness: 2px;
+}
+
+.searxng-tool-link:focus-visible {
+	outline: 2px solid var(--ring, var(--foreground));
+	outline-offset: 2px;
+	border-radius: 0.125rem;
+}
+
+.searxng-tool-title {
+	color: var(--foreground);
+	overflow-wrap: anywhere;
+}
+
+.searxng-tool-snippet {
+	margin: 0.2rem 0 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--muted-foreground, var(--foreground));
+	overflow-wrap: anywhere;
+}

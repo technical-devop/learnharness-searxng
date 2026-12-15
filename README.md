@@ -7,6 +7,7 @@ A no-build community plugin for LearnHarness 0.9.0 (plugin API v1) that adds Sea
 - `searxng_search`: JSON web search through the user-configured SearXNG instance.
 - `searxng_research`: a teacher-only background tool that dispatches the plugin's `research` worker. The worker runs its own bounded tool loop with plugin search and a public-address-only `web_fetch` tool, then submits a structured brief.
 - A dedicated settings page under **Settings → Community plugins → SearXNG** for the SearXNG endpoint.
+- Transcript rendering for `searxng_search` results in teaching and practice sessions.
 - Additive instructions telling the agents when to prefer the plugin's search and research tools and to cite source URLs.
 
 ## Installation
@@ -32,6 +33,8 @@ The host does not persist plugin settings, so the frontend calls backend operati
 - `testConnection` reads the stored endpoint and runs a tiny query through the same SearXNG adapter, returning `{ ok: true }` or `{ ok: false, error }` without throwing into the route.
 
 Endpoint normalization follows the retired native SearXNG rules: trim; require a URL that parses; allow only `http:` and `https:`; reject credentials, query strings, and fragments; strip trailing slashes from the path; store `${origin}${pathname}`. Private, LAN, and tailnet hosts are intentionally allowed because the endpoint is explicit administrator configuration, not model-chosen input.
+
+Search result rendering is DOM-only with no HTML injection. Successful results appear as a compact ordered list with clickable sources and collapsed snippets; only `http:`/`https:` URLs become links, while other URL shapes fall back to plain text. Pending calls show the query with a searching status, failures show the sanitized error, and missing configuration points back to the plugin settings page.
 
 The adapter requests `GET <endpoint>/search?q=<query>&format=json&pageno=1` with `accept: application/json` and `redirect: "manual"`. It deliberately sends no `safesearch` parameter, so the instance's own policy remains authoritative. Results are bounded to 20 rows, titles are clipped to 300 characters, overlong URLs (over 2048 characters) and non-HTTP(S) URLs are dropped, snippets are compacted, and the aggregate mapped text is capped at 32 KiB. Requests time out after 30 seconds and are combined with the caller's cancellation signal.
 
