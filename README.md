@@ -148,6 +148,6 @@ Issues and pull requests are welcome on GitHub at [technical-devop/learnharness-
 
 ## License
 
-No license file has been added to this repo yet.
+This plugin is licensed under the MIT License. See [LICENSE](LICENSE).
 
 Last reviewed: 2026-12-15
